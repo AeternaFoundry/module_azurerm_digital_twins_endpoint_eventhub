@@ -3,32 +3,59 @@ variable "digital_twins_endpoint_eventhubs" {
 Map of digital_twins_endpoint_eventhubs, attributes below
 Required:
     - digital_twins_id
-    - eventhub_primary_connection_string
-    - eventhub_primary_connection_string_key_vault_id (optional, alternative to eventhub_primary_connection_string)
-    - eventhub_primary_connection_string_key_vault_secret_name (optional, alternative to eventhub_primary_connection_string)
-    - eventhub_secondary_connection_string
-    - eventhub_secondary_connection_string_key_vault_id (optional, alternative to eventhub_secondary_connection_string)
-    - eventhub_secondary_connection_string_key_vault_secret_name (optional, alternative to eventhub_secondary_connection_string)
+    - eventhub_primary_connection_string (or both of the two fields below)
+    - eventhub_primary_connection_string_key_vault_id (with eventhub_primary_connection_string_key_vault_secret_name, reads eventhub_primary_connection_string from Key Vault instead)
+    - eventhub_primary_connection_string_key_vault_secret_name (with eventhub_primary_connection_string_key_vault_id, reads eventhub_primary_connection_string from Key Vault instead)
+    - eventhub_secondary_connection_string (or both of the two fields below)
+    - eventhub_secondary_connection_string_key_vault_id (with eventhub_secondary_connection_string_key_vault_secret_name, reads eventhub_secondary_connection_string from Key Vault instead)
+    - eventhub_secondary_connection_string_key_vault_secret_name (with eventhub_secondary_connection_string_key_vault_id, reads eventhub_secondary_connection_string from Key Vault instead)
     - name
 Optional:
     - dead_letter_storage_secret
-    - dead_letter_storage_secret_key_vault_id (alternative to dead_letter_storage_secret - read from Key Vault instead)
-    - dead_letter_storage_secret_key_vault_secret_name (alternative to dead_letter_storage_secret - read from Key Vault instead)
+    - dead_letter_storage_secret_key_vault_id (with dead_letter_storage_secret_key_vault_secret_name, reads dead_letter_storage_secret from Key Vault instead)
+    - dead_letter_storage_secret_key_vault_secret_name (with dead_letter_storage_secret_key_vault_id, reads dead_letter_storage_secret from Key Vault instead)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     digital_twins_id                                           = string
-    eventhub_primary_connection_string                         = string
+    eventhub_primary_connection_string                         = optional(string)
     eventhub_primary_connection_string_key_vault_id            = optional(string)
     eventhub_primary_connection_string_key_vault_secret_name   = optional(string)
-    eventhub_secondary_connection_string                       = string
+    eventhub_secondary_connection_string                       = optional(string)
     eventhub_secondary_connection_string_key_vault_id          = optional(string)
     eventhub_secondary_connection_string_key_vault_secret_name = optional(string)
     name                                                       = string
     dead_letter_storage_secret                                 = optional(string)
     dead_letter_storage_secret_key_vault_id                    = optional(string)
     dead_letter_storage_secret_key_vault_secret_name           = optional(string)
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.digital_twins_endpoint_eventhubs : (
+        v.eventhub_primary_connection_string != null || (v.eventhub_primary_connection_string_key_vault_id != null && v.eventhub_primary_connection_string_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set eventhub_primary_connection_string, or both eventhub_primary_connection_string_key_vault_id and eventhub_primary_connection_string_key_vault_secret_name"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.digital_twins_endpoint_eventhubs : (
+        v.eventhub_secondary_connection_string != null || (v.eventhub_secondary_connection_string_key_vault_id != null && v.eventhub_secondary_connection_string_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set eventhub_secondary_connection_string, or both eventhub_secondary_connection_string_key_vault_id and eventhub_secondary_connection_string_key_vault_secret_name"
+  }
   validation {
     condition = alltrue([
       for k, v in var.digital_twins_endpoint_eventhubs : (
@@ -40,7 +67,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.digital_twins_endpoint_eventhubs : (
-        length(v.eventhub_primary_connection_string) > 0
+        v.eventhub_primary_connection_string == null || (length(v.eventhub_primary_connection_string) > 0)
       )
     ])
     error_message = "must not be empty"
@@ -48,7 +75,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.digital_twins_endpoint_eventhubs : (
-        length(v.eventhub_secondary_connection_string) > 0
+        v.eventhub_secondary_connection_string == null || (length(v.eventhub_secondary_connection_string) > 0)
       )
     ])
     error_message = "must not be empty"

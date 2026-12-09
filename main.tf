@@ -21,5 +21,15 @@ resource "azurerm_digital_twins_endpoint_eventhub" "digital_twins_endpoint_event
   eventhub_secondary_connection_string = each.value.eventhub_secondary_connection_string != null ? each.value.eventhub_secondary_connection_string : try(data.azurerm_key_vault_secret.eventhub_secondary_connection_string[each.key].value, null)
   name                                 = each.value.name
   dead_letter_storage_secret           = each.value.dead_letter_storage_secret != null ? each.value.dead_letter_storage_secret : try(data.azurerm_key_vault_secret.dead_letter_storage_secret[each.key].value, null)
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
